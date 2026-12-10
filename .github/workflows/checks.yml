@@ -1,0 +1,26 @@
+# Same checks as the local git hooks (.pre-commit-config.yaml), enforced on GitHub:
+# hooks can be skipped locally (--no-verify) or not installed on a new machine.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      - name: Install Python and dependencies from uv.lock
+        run: uv sync --frozen
+
+      - name: Run the git hooks on all files
+        run: uv run --frozen prek run --all-files --show-diff-on-failure
