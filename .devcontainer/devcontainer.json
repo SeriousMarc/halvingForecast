@@ -16,7 +16,7 @@
       ]
     }
   },
-  "updateContentCommand": "pip3 install --user uv && uv sync --frozen && echo '✅ Packages installed and Requirements met'",
+  "updateContentCommand": "pip3 install --user uv && uv sync --frozen && uv run prek install && echo '✅ Packages installed and Requirements met'",
   "postAttachCommand": {
     "server": "uv run streamlit run main.py --server.enableCORS false --server.enableXsrfProtection false"
   },
