@@ -1,0 +1,7 @@
+# Store and check out text files with LF everywhere (Windows, the Linux dev
+# container and CI), regardless of each machine's core.autocrlf.
+* text=auto eol=lf
+
+# Generated files: collapsed in GitHub diffs and excluded from language stats.
+uv.lock                 linguist-generated=true
+src/coins/*/csv/*.csv   linguist-generated=true
