@@ -69,4 +69,4 @@ class Client(ApiClient):
         raise LookupError(f'No block time near slot {slot}')
 
     async def get_block_times(self, slots: list[int]) -> list[datetime]:
-        return await asyncio.gather(*(self.get_block_time(slot) for slot in slots))
+        return list(await asyncio.gather(*(self.get_block_time(slot) for slot in slots)))

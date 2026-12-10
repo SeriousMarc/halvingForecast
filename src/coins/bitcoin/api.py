@@ -23,4 +23,4 @@ class Client(ApiClient):
         return await self._get_json(f'block/{block_hash}')
 
     async def get_blocks_info(self, heights: list[int]) -> list[Block]:
-        return await asyncio.gather(*(self.get_block(height) for height in heights))
+        return list(await asyncio.gather(*(self.get_block(height) for height in heights)))
