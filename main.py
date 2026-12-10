@@ -1,8 +1,14 @@
 import asyncio
 import importlib
+import sys
+from pathlib import Path
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
+
+# Streamlit Community Cloud installs only the dependencies from uv.lock, not this project, so src/ isn't
+# importable there; locally `uv sync` installs it editable and this line is a no-op duplicate.
+sys.path.insert(0, str(Path(__file__).parent / 'src'))
 
 st.set_page_config(page_title='Crypto Halvings & Inflation', layout='wide')
 
