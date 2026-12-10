@@ -38,7 +38,7 @@ The dev container (`.devcontainer/devcontainer.json`, `python:3.15-bookworm`) in
 
 ## Architecture
 
-src layout: shared code in `src/common/`, one package per coin in `src/coins/<coin>/`, imported as `common.*` and `coins.<coin>.*`. They resolve only because `uv sync` installs the project editable (build backend `uv_build`, `[tool.uv.build-backend] module-name` in `pyproject.toml`); a new top-level package under `src/` must be added to that list. `main.py` stays at the repo root as the Streamlit entry point.
+src layout: shared code in `src/common/`, one package per coin in `src/coins/<coin>/`, imported as `common.*` and `coins.<coin>.*`. Locally they resolve because `uv sync` installs the project editable (build backend `uv_build`, `[tool.uv.build-backend] module-name` in `pyproject.toml`; a new top-level package under `src/` must be added to that list). Streamlit Community Cloud installs only the dependencies from `uv.lock`, not the project, so `main.py` also puts `src/` on `sys.path` itself; don't remove that line. A green Cloud redeploy proves nothing here: `render`'s try/except turns import errors into per-tab `st.error`s. `main.py` stays at the repo root as the Streamlit entry point.
 
 Data frames are **polars**, not pandas (pandas is still installed, but only as a Streamlit dependency; do not import it). Plotly accepts polars Series directly.
 
@@ -91,3 +91,14 @@ To add a coin: copy the closest existing package under `src/coins/`, then add it
 ### Solana (SOL)
 - `https://api.mainnet-beta.solana.com`: `getInflationGovernor` (initial/taper/terminal, live — a governance change such as SIMD-0550's 30% taper appears automatically once activated), `getInflationRate`, `getEpochInfo`, `getSupply`, `getBlockTime`, `getRecentPerformanceSamples`. Per-method rate limits (429) are retried with backoff, and `getBlockTime` runs at most `CONCURRENT_BLOCK_TIMES` at once; `RpcError.code` −32009 = skipped slot.
 - Taper is per slot-year assuming 400 ms slots, but real slots are ~0.21 s since mid-2026, so inflation falls ~2× faster in calendar time. Past slots are dated by interpolating sampled block times; future slots use the current measured pace. The 8% start is back-calculated from today's rate (lands ~May 2021, not the real Feb 2021 activation).
+
+## To do
+
+Caching/loading problems found after deploying to Streamlit Community Cloud (approach still open; problems only):
+
+- **Server date is UTC on Cloud**: the daily cache key uses the server's date, so committed CSVs named after the local date can already count as stale there, and a cold load fetches every coin.
+- **Cache stampede**: every visitor session runs `get_cached_data` on its own; on a cache miss, simultaneous visitors each fetch every coin (per-session `Client`s, so Chia's throttle isn't global) and can trip API rate limits.
+- **File races**: concurrent sessions delete old CSVs and write today's at the same time, so a reader can see a half-written or just-deleted file.
+- **Failures aren't remembered**: when `fetch` fails (e.g. Solana's `getBlockTime` timeouts) nothing is written, so every visit retries and waits for the timeout before falling back to the stale CSV.
+- **History refetched daily**: past halving dates (BTC, XCH ~100 s, TAO's binary search) and Solana's old block times never change but are fetched again on every cache miss.
+- Cloud's disk is ephemeral: a restart/redeploy resets the caches to the committed CSVs.
