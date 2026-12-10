@@ -20,11 +20,11 @@ uv add <pkg> / uv lock --upgrade # manage deps; pyproject.toml + uv.lock are the
 ```bash
 uv run ruff check                # typing rules only (pyproject [tool.ruff.lint]): ANN = every signature annotated, UP = modern syntax
 uv run ty check                  # type checker (Astral); must pass with zero diagnostics, like ruff
-uv run prek install              # once per clone (the dev container does it): git hooks from .pre-commit-config.yaml
+uv run prek install              # once per clone (the dev container does it): git hooks from prek.toml
 uv run prek run --all-files      # run the hooks by hand
 ```
 
-Git hooks (prek, pre-commit-compatible `.pre-commit-config.yaml`), on **pre-commit** and **pre-push**: prek's Rust built-ins (`check-toml`/`check-yaml`/`check-jsonc`, merge-conflict markers, large files, private keys; `end-of-file-fixer`, `trailing-whitespace`, `mixed-line-ending --fix=lf` fix files in place, so re-stage and commit again), then `uv lock --check` (when pyproject.toml/uv.lock change) and `ruff check` + `ty check` on the whole project (when Python files change). Local tools run via `uv run --frozen`, so versions come from uv.lock; the daily CSV caches are excluded. Hooks check what is staged (unstaged changes are set aside), and `prek run --all-files` only covers tracked files. Don't bypass with `--no-verify`: CI (`.github/workflows/checks.yml`: setup-uv, `uv sync --frozen`, `prek run --all-files`) runs the same hooks on every push and pull request.
+Git hooks (prek's native `prek.toml`, validated by the SchemaStore `prek.json` schema; not pre-commit-compatible because of `repo = "builtin"`), on **pre-commit** and **pre-push**: prek's Rust built-ins (`check-toml`/`check-yaml`/`check-jsonc`, merge-conflict markers, large files, private keys; `end-of-file-fixer`, `trailing-whitespace`, `mixed-line-ending --fix=lf` fix files in place, so re-stage and commit again), then `uv lock --check` (when pyproject.toml/uv.lock change) and `ruff check` + `ty check` on the whole project (when Python files change). Local tools run via `uv run --frozen`, so versions come from uv.lock; the daily CSV caches are excluded. Hooks check what is staged (unstaged changes are set aside), and `prek run --all-files` only covers tracked files. Don't bypass with `--no-verify`: CI (`.github/workflows/checks.yml`: setup-uv, `uv sync --frozen`, `prek run --all-files`) runs the same hooks on every push and pull request.
 
 `.gitattributes` stores and checks out text files with LF everywhere (`* text=auto eol=lf`, overriding Windows `core.autocrlf`) and marks `uv.lock` and the CSV caches `linguist-generated` (collapsed in GitHub diffs).
 

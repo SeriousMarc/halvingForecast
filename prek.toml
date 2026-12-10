@@ -1,0 +1,69 @@
+#:schema https://www.schemastore.org/prek.json
+# Git hooks, run by prek (`uv run prek install` once per clone; the dev container does it).
+# CI (.github/workflows/checks.yml) runs the same hooks on every push and pull request.
+
+default_install_hook_types = ["pre-commit", "pre-push"]
+exclude = '^src/coins/[^/]+/csv/'  # daily cache files, rewritten by the app
+
+# prek's built-in hooks: implemented in Rust, nothing to download.
+[[repos]]
+repo = "builtin"
+
+[[repos.hooks]]
+id = "check-toml"
+
+[[repos.hooks]]
+id = "check-yaml"
+
+[[repos.hooks]]
+id = "check-jsonc"
+files = '^\.devcontainer/devcontainer\.json$'  # JSON with comments, tagged plain `json`
+types = ["json"]
+
+[[repos.hooks]]
+id = "check-merge-conflict"
+
+[[repos.hooks]]
+id = "check-added-large-files"
+
+[[repos.hooks]]
+id = "detect-private-key"
+
+[[repos.hooks]]
+id = "end-of-file-fixer"
+
+[[repos.hooks]]
+id = "trailing-whitespace"
+
+[[repos.hooks]]
+id = "mixed-line-ending"
+args = ["--fix=lf"]
+
+# Project tools, run through uv so their versions come from uv.lock.
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "uv-lock"
+name = "uv.lock in sync with pyproject.toml"
+entry = "uv lock --check"
+language = "system"
+files = '^(pyproject\.toml|uv\.lock)$'
+pass_filenames = false
+
+# Whole project, not just changed files: types cross module boundaries.
+[[repos.hooks]]
+id = "ruff"
+name = "ruff (typing rules)"
+entry = "uv run --frozen ruff check"
+language = "system"
+types = ["python"]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "ty"
+name = "ty type check"
+entry = "uv run --frozen ty check"
+language = "system"
+types = ["python"]
+pass_filenames = false

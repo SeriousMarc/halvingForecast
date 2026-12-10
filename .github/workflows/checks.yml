@@ -1,4 +1,4 @@
-# Same checks as the local git hooks (.pre-commit-config.yaml), enforced on GitHub:
+# Same checks as the local git hooks (prek.toml), enforced on GitHub:
 # hooks can be skipped locally (--no-verify) or not installed on a new machine.
 name: checks
 
